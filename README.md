@@ -6,8 +6,10 @@ Project for the tutorial on https://www.youtube.com/@techiedudekarthik
 | Layer | What it holds | Where |
 |---|---|---|
 | Bronze | Every message, exactly as it arrived | `bronze.orders_raw` |
-| Silver | Clean orders without duplicates, and bad messages with the reason | `silver.orders`, `silver.orders_quarantine` |
-| Gold | Answers for the business | `gold.daily_revenue`, `gold.customer_revenue`, `gold.rejected_messages` |
+| Silver | Clean orders, without duplicates | `silver.orders` |
+| Silver | Bad messages, with the reason | `silver.orders_quarantine` |
+| Gold | Revenue per day and per customer | `gold.daily_revenue`, `gold.customer_revenue` |
+| Gold | Rejected messages per reason | `gold.rejected_messages` |
 
 Orders arrive in Kafka. One Java program (Kafka Streams) fills Bronze and Silver.
 Doris loads both from Kafka, and refreshes Gold whenever Silver changes.
