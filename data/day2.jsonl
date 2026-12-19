@@ -1,0 +1,4 @@
+{"order_id":"A-1003","customer_id":"C03","amount":"1500","order_time":"2026-03-01T18:05:00Z","updated_at":"2026-03-03 08:10"}
+{"order_id":"A-1006","customer_id":"C02","amount":"950","order_time":"2026-03-03 09:20"}
+{"order_id":"A-1007","customer_id":"C04","amount":"1,800","order_time":"2026-03-03 10:05"}
+{"order_id":"A-1003","customer_id":"C03","amount":"n/a","order_time":"2026-03-01T18:05:00Z","updated_at":"2026-03-02 07:00"}
