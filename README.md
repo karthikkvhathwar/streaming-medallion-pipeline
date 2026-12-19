@@ -58,6 +58,9 @@ Change a rule in `OrderCleaner.java`, then:
 
 Silver and Gold are corrected. Bronze does not change.
 
+One limit: a replay corrects orders and adds missing ones, but it does not delete.
+If your new rule is stricter, remove the orders that it now rejects from `silver.orders` yourself.
+
 ## If Doris stops loading
 
     ./scripts/query.sh "SHOW ROUTINE LOAD FOR silver.load_orders\G"
