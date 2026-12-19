@@ -1,9 +1,9 @@
-package com.techiedudekarthik.silver;
+package com.techiedudekarthik.medallion;
 
 import com.fasterxml.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
-/** A message that failed a check: the original text, the reason, and where it came from. */
+/** Silver: a message that failed a check, with the reason and its address in Kafka. */
 @JsonNaming(SnakeCaseStrategy.class)
 public record RejectedOrder(
         String srcTopic,

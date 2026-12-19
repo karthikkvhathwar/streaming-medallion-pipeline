@@ -1,4 +1,4 @@
-package com.techiedudekarthik.silver;
+package com.techiedudekarthik.medallion;
 
 import org.apache.kafka.streams.processor.api.Processor;
 import org.apache.kafka.streams.processor.api.ProcessorContext;
@@ -7,10 +7,10 @@ import org.apache.kafka.streams.processor.api.RecordMetadata;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Sends each raw message on as an Order (good) or a RejectedOrder (bad). Nothing is dropped here. */
+/** Silver: turns each raw message into an Order (good) or a RejectedOrder (bad). */
 public class CleanProcessor implements Processor<String, String, String, Object> {
 
-    private static final Logger log = LoggerFactory.getLogger("silver");
+    private static final Logger log = LoggerFactory.getLogger("pipeline");
     private final OrderCleaner cleaner = new OrderCleaner();
     private ProcessorContext<String, Object> context;
 

@@ -1,4 +1,4 @@
-package com.techiedudekarthik.silver;
+package com.techiedudekarthik.medallion;
 
 import org.apache.kafka.streams.processor.api.Processor;
 import org.apache.kafka.streams.processor.api.ProcessorContext;
@@ -7,11 +7,11 @@ import org.apache.kafka.streams.state.KeyValueStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Remembers the last version of every order, and lets only new information through. */
+/** Silver: remembers the last version of every order, and lets only new information through. */
 public class DedupeProcessor implements Processor<String, Order, String, Order> {
 
     public static final String STORE = "last-order";
-    private static final Logger log = LoggerFactory.getLogger("silver");
+    private static final Logger log = LoggerFactory.getLogger("pipeline");
     private ProcessorContext<String, Order> context;
     private KeyValueStore<String, Order> lastSeen;
 

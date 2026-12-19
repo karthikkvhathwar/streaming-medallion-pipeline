@@ -1,11 +1,11 @@
-package com.techiedudekarthik.silver;
+package com.techiedudekarthik.medallion;
 
 import com.fasterxml.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** One clean order. The JSON field names match the Doris column names. */
+/** Silver: one clean order. The JSON field names match the Doris column names. */
 @JsonNaming(SnakeCaseStrategy.class)
 public record Order(
         String orderId,

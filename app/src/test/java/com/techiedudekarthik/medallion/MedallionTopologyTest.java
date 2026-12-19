@@ -1,4 +1,4 @@
-package com.techiedudekarthik.silver;
+package com.techiedudekarthik.medallion;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -19,11 +19,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** Runs the whole pipeline in memory. No Kafka or Doris needed. */
-class SilverTopologyTest {
+class MedallionTopologyTest {
 
     private TopologyTestDriver driver;
     private TestInputTopic<String, String> raw;
-    private TestOutputTopic<String, Order> clean;
+    private TestInputTopic<String, String> replay;
+    private TestOutputTopic<String, RawMessage> bronze;
+    private TestOutputTopic<String, Order> silver;
     private TestOutputTopic<String, RejectedOrder> quarantine;
 
     @BeforeEach
@@ -31,11 +33,14 @@ class SilverTopologyTest {
         Properties config = new Properties();
         config.put(StreamsConfig.APPLICATION_ID_CONFIG, "test");
         config.put(StreamsConfig.BOOTSTRAP_SERVERS_CONFIG, "not-used:9092");
-        driver = new TopologyTestDriver(SilverTopology.build(), config);
-        raw = driver.createInputTopic(SilverTopology.RAW, new StringSerializer(), new StringSerializer());
-        clean = driver.createOutputTopic(SilverTopology.CLEAN,
+        driver = new TopologyTestDriver(MedallionTopology.build(), config);
+        raw = driver.createInputTopic(MedallionTopology.RAW, new StringSerializer(), new StringSerializer());
+        replay = driver.createInputTopic(MedallionTopology.REPLAY, new StringSerializer(), new StringSerializer());
+        bronze = driver.createOutputTopic(MedallionTopology.BRONZE,
+                new StringDeserializer(), Json.serde(RawMessage.class).deserializer());
+        silver = driver.createOutputTopic(MedallionTopology.SILVER,
                 new StringDeserializer(), Json.serde(Order.class).deserializer());
-        quarantine = driver.createOutputTopic(SilverTopology.QUARANTINE,
+        quarantine = driver.createOutputTopic(MedallionTopology.QUARANTINE,
                 new StringDeserializer(), Json.serde(RejectedOrder.class).deserializer());
     }
 
@@ -51,12 +56,32 @@ class SilverTopologyTest {
     }
 
     @Test
+    void bronzeKeepsEveryMessageUnchanged() {
+        String good = order("A-1001", "C01", "1,250.00", "2026-03-01 10:15", "");
+        String broken = "{\"order_id\":\"A-1009\",";
+        raw.pipeInput(good);
+        raw.pipeInput(good);
+        raw.pipeInput(broken);
+
+        assertEquals(List.of(good, good, broken),
+                bronze.readValuesToList().stream().map(RawMessage::rawMessage).toList());
+    }
+
+    @Test
+    void replayChangesSilverButNotBronze() {
+        replay.pipeInput(order("A-1001", "C01", "1,250.00", "2026-03-01 10:15", ""));
+
+        assertEquals(1, silver.readValuesToList().size());
+        assertTrue(bronze.isEmpty());
+    }
+
+    @Test
     void cleansAmountAndAllThreeDateFormats() {
         raw.pipeInput(order("A-1001", "C01", "1,250.00", "2026-03-01 10:15", ""));
         raw.pipeInput(order("A-1002", "C02", "799", "01/03/2026 11:40", ""));
         raw.pipeInput(order("A-1003", "C03", "n/a", "2026-03-01T18:05:00Z", ""));
 
-        List<Order> out = clean.readValuesToList();
+        List<Order> out = silver.readValuesToList();
         assertEquals(new BigDecimal("1250.00"), out.get(0).amount());
         assertEquals(LocalDateTime.of(2026, 3, 1, 11, 40), out.get(1).orderTime());
         assertNull(out.get(2).amount());
@@ -75,7 +100,7 @@ class SilverTopologyTest {
         assertEquals(List.of("amount must be positive", "missing customer_id", "broken JSON",
                         "amount is not a number", "unknown date format", "amount does not fit DECIMAL(10,2)"),
                 quarantine.readValuesToList().stream().map(RejectedOrder::reason).toList());
-        assertTrue(clean.isEmpty());
+        assertTrue(silver.isEmpty());
     }
 
     @Test
@@ -83,7 +108,7 @@ class SilverTopologyTest {
         String same = order("A-1001", "C01", "1,250.00", "2026-03-01 10:15", "");
         raw.pipeInput(same);
         raw.pipeInput(same);
-        assertEquals(1, clean.readValuesToList().size());
+        assertEquals(1, silver.readValuesToList().size());
     }
 
     @Test
@@ -92,7 +117,7 @@ class SilverTopologyTest {
         raw.pipeInput(order("A-1003", "C03", "1500", "2026-03-01 18:05", "2026-03-03 08:10"));
         raw.pipeInput(order("A-1003", "C03", "n/a", "2026-03-01 18:05", "2026-03-02 07:00"));   // arrives late
 
-        List<Order> out = clean.readValuesToList();
+        List<Order> out = silver.readValuesToList();
         assertEquals(2, out.size());
         assertEquals(new BigDecimal("1500.00"), out.get(1).amount());
     }

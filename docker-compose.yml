@@ -1,4 +1,4 @@
-name: silver
+name: medallion
 
 services:
   kafka:
@@ -34,12 +34,12 @@ services:
     entrypoint: ["/bin/bash", "-c"]
     command:
       - |
-        for topic in orders_raw orders_clean orders_quarantine; do
+        for topic in orders_raw orders_replay orders_bronze orders_silver orders_quarantine; do
           /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 \
             --create --if-not-exists --topic $$topic --partitions 3
         done
 
-  silver-app:
+  pipeline:
     build: ./app
     restart: on-failure
     depends_on:
@@ -66,6 +66,7 @@ services:
     command:
       - |
         set -e
-        mysql -h doris -P 9030 -u root < /sql/1_tables.sql
-        mysql -h doris -P 9030 -u root < /sql/2_load_from_kafka.sql
+        for file in /sql/1_bronze.sql /sql/2_silver.sql /sql/3_gold.sql; do
+          mysql -h doris -P 9030 -u root < $$file
+        done
         echo "Doris is ready"

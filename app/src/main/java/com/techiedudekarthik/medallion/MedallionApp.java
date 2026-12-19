@@ -1,4 +1,4 @@
-package com.techiedudekarthik.silver;
+package com.techiedudekarthik.medallion;
 
 import java.util.Properties;
 import java.util.concurrent.CountDownLatch;
@@ -7,26 +7,26 @@ import org.apache.kafka.streams.KafkaStreams;
 import org.apache.kafka.streams.StreamsConfig;
 import org.apache.kafka.streams.errors.StreamsUncaughtExceptionHandler.StreamThreadExceptionResponse;
 
-/** Starts the Silver layer and keeps it running until it is stopped. */
-public final class SilverApp {
+/** Starts the pipeline and keeps it running until it is stopped. */
+public final class MedallionApp {
 
     public static void main(String[] args) throws InterruptedException {
         Properties config = new Properties();
-        config.put(StreamsConfig.APPLICATION_ID_CONFIG, "silver-layer");
+        config.put(StreamsConfig.APPLICATION_ID_CONFIG, "medallion");
         config.put(StreamsConfig.BOOTSTRAP_SERVERS_CONFIG,
                 System.getenv().getOrDefault("KAFKA_SERVERS", "localhost:9092"));
         config.put(StreamsConfig.STATE_DIR_CONFIG, "state");
         config.put(StreamsConfig.PROCESSING_GUARANTEE_CONFIG, StreamsConfig.EXACTLY_ONCE_V2);
         config.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
 
-        KafkaStreams streams = new KafkaStreams(SilverTopology.build(), config);
+        KafkaStreams streams = new KafkaStreams(MedallionTopology.build(), config);
         CountDownLatch stopped = new CountDownLatch(1);
         streams.setUncaughtExceptionHandler(error -> {
             error.printStackTrace();
             return StreamThreadExceptionResponse.SHUTDOWN_CLIENT;
         });
         streams.setStateListener((now, before) -> {
-            System.out.println("Silver layer: " + now);
+            System.out.println("Pipeline: " + now);
             if (now == KafkaStreams.State.ERROR || now == KafkaStreams.State.NOT_RUNNING) {
                 stopped.countDown();
             }

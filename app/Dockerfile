@@ -7,5 +7,5 @@ COPY src src
 RUN mvn -B -ntp package
 
 FROM eclipse-temurin:21-jre
-COPY --from=build /app/target/silver-layer.jar /silver-layer.jar
-ENTRYPOINT ["java", "-jar", "/silver-layer.jar"]
+COPY --from=build /app/target/medallion.jar /medallion.jar
+ENTRYPOINT ["java", "-jar", "/medallion.jar"]

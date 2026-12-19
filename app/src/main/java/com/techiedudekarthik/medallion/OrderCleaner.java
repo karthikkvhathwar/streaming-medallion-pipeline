@@ -1,4 +1,4 @@
-package com.techiedudekarthik.silver;
+package com.techiedudekarthik.medallion;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -10,11 +10,11 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-/** Turns one raw message into a clean Order, or throws BadOrderException with the reason. */
+/** Silver: turns one raw message into a clean Order, or throws BadOrderException with the reason. */
 public class OrderCleaner {
 
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("99999999.99");
-    private static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
+    static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
     private static final List<DateTimeFormatter> FORMATS = List.of(
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"),
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));

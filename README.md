@@ -1,43 +1,60 @@
-# Streaming Silver layer: Kafka, Java and Apache Doris
+# Streaming medallion pipeline: Kafka, Java and Apache Doris
 
+A complete Bronze, Silver and Gold pipeline that updates within seconds.
 Project for the tutorial on https://www.youtube.com/@techiedudekarthik
 
-    orders_raw ──> silver-app (Kafka Streams) ──> orders_clean ───────> Doris silver.orders
-                                             └──> orders_quarantine ──> Doris silver.orders_quarantine
+| Layer | What it holds | Where |
+|---|---|---|
+| Bronze | Every message, exactly as it arrived | `bronze.orders_raw` |
+| Silver | Clean orders without duplicates, and bad messages with the reason | `silver.orders`, `silver.orders_quarantine` |
+| Gold | Answers for the business | `gold.daily_revenue`, `gold.customer_revenue`, `gold.rejected_messages` |
+
+Orders arrive in Kafka. One Java program (Kafka Streams) fills Bronze and Silver.
+Doris loads both from Kafka, and refreshes Gold whenever Silver changes.
 
 You need Docker with about 8 GB of memory. Java and Maven are not needed.
 
 ## Run it
 
-    git clone https://github.com/karthikkvhathwar/streaming-silver-layer.git
-    cd streaming-silver-layer
+    git clone https://github.com/karthikkvhathwar/streaming-medallion-pipeline.git
+    cd streaming-medallion-pipeline
 
     docker compose up -d --build          # the first start downloads a few GB
     docker compose ps -a                  # topics and doris-setup should say "Exited (0)"
 
     ./scripts/send.sh data/day1.jsonl
     ./scripts/logs.sh
+    ./scripts/query.sh "SELECT * FROM bronze.orders_raw"
     ./scripts/query.sh "SELECT * FROM silver.orders ORDER BY order_id"
-    ./scripts/query.sh "SELECT src_offset, reason, raw_message FROM silver.orders_quarantine"
+    ./scripts/query.sh "SELECT * FROM gold.daily_revenue ORDER BY order_date"
 
-Doris shows new data after a few seconds. Check the total with
-`SELECT COUNT(*), SUM(amount) FROM silver.orders`:
+Check the total with `SELECT SUM(revenue) FROM gold.daily_revenue`:
 
 | Step | Orders | Revenue |
 |---|---|---|
 | Send `day1.jsonl` | 4 | 4449 |
 | Send `day2.jsonl` | 6 | 8699 |
 | Send `day1.jsonl` again | 6 | 8699 |
-| Kill the app, send `day3.jsonl`, start the app | 7 | 9299 |
+| Kill the pipeline, send `day3.jsonl`, start it again | 7 | 9299 |
+| Allow refunds in `OrderCleaner`, rebuild, replay from Bronze | 8 | 9249 |
 
 For the crash test:
 
-    docker compose kill silver-app
+    docker compose kill pipeline
     ./scripts/send.sh data/day3.jsonl
-    docker compose start silver-app       # continues after about 40 seconds
+    docker compose start pipeline         # continues after about 40 seconds
 
-After the crash, `docker compose logs silver-app` shows warnings such as `TaskCorruptedException`.
-That is expected: the app throws away its local state and rebuilds it from Kafka.
+After the crash, `docker compose logs pipeline` shows warnings such as `TaskCorruptedException`.
+That is expected: the program throws away its local state and rebuilds it from Kafka.
+
+## Change a rule and replay
+
+Change a rule in `OrderCleaner.java`, then:
+
+    docker compose up -d --build pipeline
+    ./scripts/replay.sh
+
+Silver and Gold are corrected. Bronze does not change.
 
 ## If Doris stops loading
 
